@@ -108,6 +108,14 @@
     .accepted .edit-note { margin: 28px 0 0; padding-top: 18px; border-top: 1px solid var(--line); font-size: 0.88rem; }
     .logout { margin-top: 24px; padding: 10px 16px; background: transparent; color: var(--green); }
     .logout:hover { background: #edf5f0; color: var(--green-dark); }
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
     [hidden] { display: none !important; }
 
     @media (prefers-reduced-motion: reduce) {
@@ -120,9 +128,9 @@
     <h1 class="brand">Sudhanshu's school of <span>Kite Flying</span></h1>
 
     <section class="card" id="login-view" aria-labelledby="login-heading">
-      <span class="kite" aria-hidden="true">🪁</span>
-      <h2 id="login-heading">Welcome, Nini</h2>
-      <p class="intro">Sign in to visit your kite-flying school.</p>
+      <span class="kite" aria-hidden="true">🦦🪁</span>
+      <h2 id="login-heading">Welcome Candidate!</h2>
+      <p class="intro">Sign in to visit your application prifile.</p>
       <form id="login-form">
         <label for="username">User name
           <input id="username" name="username" type="text" autocomplete="username" required>
@@ -136,14 +144,19 @@
     </section>
 
     <section class="card accepted" id="accepted-view" aria-labelledby="accepted-heading" hidden>
-      <span class="kite" aria-hidden="true">🪁</span>
+      <span class="kite" aria-hidden="true">🦦🪁</span>
       <div class="status"><span aria-hidden="true">✓</span> Application accepted</div>
       <h2 id="accepted-heading">Welcome to the school, Nini!</h2>
-      <p>Your application has been accepted. The sky is waiting—let's go fly a kite!</p>
-      <p class="edit-note">You can replace this message with your own updates by editing <code>index.html</code>.</p>
+      <p>We are happy to inform you that your application has been <b>accepted</b> as you seem to be the perfect fit.</p>
+      <p class="edit-note">
+        You will be our one and only candidate getting admission this year. Further details for you class 
+        commencement will be shared soon. Hope you are excited because we surly are. Looking to fly a kite soon!
+      </p>
       <button class="logout" id="logout-button" type="button">Log out</button>
     </section>
   </main>
+
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
   <script>
     // Demo-only gate: credentials in a static page are visible to anyone who can inspect its source.
@@ -156,6 +169,65 @@
     const form = document.getElementById("login-form");
     const message = document.getElementById("login-message");
 
+    function launchConfetti() {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      const canvas = document.getElementById("confetti-canvas");
+      const context = canvas.getContext("2d");
+      const colors = ["#2e6955", "#e6b655", "#ee8d73", "#77b5a0", "#ffffff"];
+      const pieces = [];
+
+      function resize() {
+        const scale = window.devicePixelRatio || 1;
+        canvas.width = window.innerWidth * scale;
+        canvas.height = window.innerHeight * scale;
+        context.setTransform(scale, 0, 0, scale, 0, 0);
+      }
+
+      resize();
+
+      for (let i = 0; i < 150; i++) {
+        pieces.push({
+          x: window.innerWidth * (0.25 + Math.random() * 0.5),
+          y: window.innerHeight * 0.28,
+          width: 6 + Math.random() * 7,
+          height: 3 + Math.random() * 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          velocityX: (Math.random() - 0.5) * 10,
+          velocityY: -7 - Math.random() * 9,
+          gravity: 0.16 + Math.random() * 0.08,
+          rotation: Math.random() * Math.PI,
+          rotationSpeed: (Math.random() - 0.5) * 0.25
+        });
+      }
+
+      function animate() {
+        context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        let remaining = 0;
+
+        for (const piece of pieces) {
+          piece.velocityY += piece.gravity;
+          piece.x += piece.velocityX;
+          piece.y += piece.velocityY;
+          piece.rotation += piece.rotationSpeed;
+
+          if (piece.y < window.innerHeight + 20) remaining++;
+
+          context.save();
+          context.translate(piece.x, piece.y);
+          context.rotate(piece.rotation);
+          context.fillStyle = piece.color;
+          context.fillRect(-piece.width / 2, -piece.height / 2, piece.width, piece.height);
+          context.restore();
+        }
+
+        if (remaining > 0) requestAnimationFrame(animate);
+        else context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      }
+
+      animate();
+    }
+
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const enteredUsername = document.getElementById("username").value.trim();
@@ -164,6 +236,7 @@
       if (enteredUsername.toLowerCase() === USERNAME.toLowerCase() && enteredPassword === PASSWORD) {
         loginView.hidden = true;
         acceptedView.hidden = false;
+        launchConfetti();
         document.getElementById("accepted-heading").focus();
       } else {
         message.textContent = "That user name or password doesn't look right. Please try again.";
@@ -176,6 +249,13 @@
       form.reset();
       message.textContent = "";
       document.getElementById("username").focus();
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiCanvas.setAttribute("hidden", true);
+    });
+
+    window.addEventListener("resize", () => {
+      if (!loginView.hidden) return;
+      resizeCanvas();
     });
   </script>
 </body>
